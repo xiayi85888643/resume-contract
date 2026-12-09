@@ -1,0 +1,47 @@
+version: 1
+profile: demo-product-marketing
+
+facts:
+  required_terms:
+    - "林远"
+    - "138-0000-0000"
+    - "复旦大学"
+    - "武汉大学"
+    - "极光智能科技有限公司"
+  banned_terms:
+    - "行业第一"
+    - "行业首创"
+    - "市场领先"
+    - "母语水平"
+    - "精通"
+    - "待确认"
+  required_links:
+    - "https://example.com/linyuan"
+
+structure:
+  section_order:
+    - "教育背景"
+    - "工作经历"
+    - "相关项目与实习"
+    - "技能"
+  education_section: "教育背景"
+  experience_subsection_order:
+    - "新品上市"
+    - "生态内容"
+  line_limits:
+    edu_entry_body_lines: 1
+    single_line_bullets_for_headers:
+      - "（实习）"
+
+bullets:
+  require_bold_label: true
+  label_suffix: "："
+  max_label_chars: 6
+  forbidden_label_chars_regex: "[与和或及并、/&+]"
+
+qa:
+  min_body_line_ratio: 0.55
+  bullet_min_x_offset_mm: 3.0
+  check_cjk_text_order: true
+  render_dpi: 160
+  structural_line_patterns: []

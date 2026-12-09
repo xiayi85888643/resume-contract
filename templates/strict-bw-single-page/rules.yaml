@@ -1,0 +1,41 @@
+version: 1
+profile: default-strict-template
+
+facts:
+  required_terms: []
+  banned_terms:
+    - "行业第一"
+    - "行业首创"
+    - "市场领先"
+    - "母语水平"
+    - "精通"
+    - "仅参与"
+    - "非独立"
+    - "待确认"
+  required_links: []
+
+structure:
+  section_order:
+    - "教育背景"
+    - "工作经历"
+    - "相关项目与实习"
+    - "技能"
+  education_section: "教育背景"
+  experience_subsection_order: []
+  line_limits:
+    edu_entry_body_lines: 1 # each edu-head must be followed by exact 1 edu-body line
+    single_line_bullets_for_headers:
+      - "（实习）"
+
+bullets:
+  require_bold_label: true
+  label_suffix: "："
+  max_label_chars: 6
+  forbidden_label_chars_regex: "[与和或及并、/&+]"
+
+qa:
+  min_body_line_ratio: 0.55
+  bullet_min_x_offset_mm: 3.0
+  check_cjk_text_order: true
+  render_dpi: 160
+  structural_line_patterns: []

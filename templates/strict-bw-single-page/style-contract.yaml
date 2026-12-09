@@ -1,0 +1,66 @@
+version: 1
+name: strict-bw-single-page
+description: "Strict A4 single-page black-and-white style contract with deterministic typography."
+
+page:
+  size: A4 # A4 (210mm x 297mm) or Letter (215.9mm x 279.4mm)
+  max_pages: 1
+  padding_mm: [8.2, 13.5, 7.8, 13.5] # [top, right, bottom, left]
+  background: "#ffffff"
+  text_color: "#000000"
+  divider_color: "#666666"
+  grayscale_only: true
+  grayscale_max_delta: 2
+
+typography:
+  font_family: "'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif"
+  required_font_substring: "YaHei" # set empty "" to disable family substring check
+  require_fonts_embedded: true
+  base_font_size_pt: 10.0
+  line_height: 1.36
+  elements:
+    h1:
+      size_pt: 19.5
+      line_height: 1.12
+      margin_mm: [0, 0, 1.0, 0]
+      letter_spacing_pt: 0.5
+    meta:
+      size_pt: 9.2
+      line_height: 1.28
+      margin_mm: [0, 0, 0.35, 0]
+    summary:
+      size_pt: 9.8
+      line_height: 1.38
+      margin_mm: [1.15, 0, 1.25, 0]
+    h2:
+      size_pt: 11.0
+      line_height: 1.20
+      margin_mm: [1.65, 0, 0.75, 0]
+      padding_bottom_mm: 0.45
+      border_bottom_pt: 0.6
+    h3:
+      size_pt: 9.8
+      line_height: 1.28
+      margin_mm: [1.1, 0, 0.35, 0]
+    h4:
+      size_pt: 9.5
+      line_height: 1.24
+      margin_mm: [0.85, 0, 0.3, 0]
+    edu_head:
+      size_pt: 9.7
+      line_height: 1.30
+      margin_mm: [0.55, 0, 0.08, 0]
+    edu_body:
+      size_pt: 9.5
+      line_height: 1.32
+      margin_mm: [0, 0, 0.55, 0]
+
+list:
+  padding_left_mm: 4.2
+  item_margin_mm: [0.78, 0] # [vertical, horizontal]
+  item_padding_left_mm: 0.1
+
+layout:
+  min_fill_ratio: 0.80
+  max_overflow_px: 0
+  vertical_clip_margin_pt: 14.0

@@ -1,0 +1,15 @@
+{
+  "name": "resume-contract",
+  "version": "0.1.0",
+  "description": "Contract-driven tailored resume engine: extract layout DNA from past resumes, enforce factual & typographic boundaries, and verify rendered PDFs at the glyph level.",
+  "type": "module",
+  "private": false,
+  "license": "MIT",
+  "scripts": {
+    "postinstall": "npx playwright install chromium"
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0",
+    "playwright": "^1.49.0"
+  }
+}
