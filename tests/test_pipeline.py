@@ -27,15 +27,15 @@ def test_latest_overrides_older_merge():
 
 
 def test_self_healing_loop_repairs_qa_failures():
-    demo_dir = REPO_ROOT / 'examples' / 'demo-product-marketing'
+    demo_dir = REPO_ROOT / 'examples' / 'demo-supply-chain-ops'
     valid_md = (demo_dir / 'resume.md').read_text(encoding='utf-8')
-    # Deliberately inject a banned term ("精通") and a short orphan line ("与复盘。") on attempt 0
+    # Deliberately inject a banned term ("精通") and a short orphan line ("复盘。") on attempt 0
     broken_md = valid_md.replace(
-        '熟练运用 **SPSS、Figma**',
-        '精通 **SPSS、Figma**',
+        '熟练运用 **SAP（MM/PP）、SQL',
+        '精通 **SAP（MM/PP）、SQL',
     ).replace(
-        '跨部门资源协同、联合落地页转化追踪与标准化上线复盘。',
-        '跨部门资源协同与复盘。',
+        '呆滞料预警治理、承运商准点考核、供应商交付绩效管理与异常复盘。',
+        '复盘。',
     )
 
     calls = []
@@ -44,7 +44,7 @@ def test_self_healing_loop_repairs_qa_failures():
         calls.append(messages)
         if len(calls) == 1:
             return json.dumps({
-                'jd_evidence_mapping': [{'jd_requirement': 'GTM', 'matched_evidence': '新品上市', 'metric_or_deliverable': '42%'}],
+                'jd_evidence_mapping': [{'jd_requirement': 'S&OP', 'matched_evidence': '产销协同', 'metric_or_deliverable': '9pp'}],
                 'resume_markdown': broken_md,
             }, ensure_ascii=False)
         # Verify the repair prompt received exact QA failures from verify_pdf.py
@@ -64,7 +64,7 @@ def test_self_healing_loop_repairs_qa_failures():
 
         result = tailor_and_heal(
             fact_bank_path=fact_bank,
-            jd_text='Seeking Product Marketing Specialist for consumer hardware GTM.',
+            jd_text='Seeking Supply Chain Planner for manufacturing S&OP and inventory optimization.',
             style_path=REPO_ROOT / 'templates' / 'strict-bw-single-page' / 'style-contract.yaml',
             rules_path=demo_dir / 'rules.yaml',
             out_pdf=out_pdf,

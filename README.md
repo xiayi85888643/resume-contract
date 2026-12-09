@@ -77,10 +77,10 @@ npm install
 
 ```bash
 python src/cli.py build \
-  --md examples/demo-product-marketing/resume.md \
-  --rules examples/demo-product-marketing/rules.yaml \
+  --md examples/demo-supply-chain-ops/resume.md \
+  --rules examples/demo-supply-chain-ops/rules.yaml \
   --style templates/strict-bw-single-page/style-contract.yaml \
-  --out output/demo-product-marketing.pdf
+  --out output/demo-supply-chain-ops.pdf
 ```
 跑完后去 `output/` 看看生成的 PDF，顺便打开 `output/qa/validation.json` 和 `output/qa/render-1.png`，感受一下“逐行字形宽度验收”长什么样。
 
@@ -154,8 +154,8 @@ resume-contract/
 ├── templates/strict-bw-single-page/
 │   ├── style-contract.yaml      # 默认黑白单页 A4 排版合同
 │   └── rules.yaml               # 默认事实红线与排版验收规则
-├── examples/demo-product-marketing/
-│   ├── resume.md                # 可直接运行的虚构示范简历
+├── examples/demo-supply-chain-ops/
+│   ├── resume.md                # 可直接运行的虚构示范简历（工业工程/供应链方向）
 │   └── rules.yaml
 ├── tests/test_pipeline.py       # 事实合并与自愈闭环离线测试
 ├── .env.example

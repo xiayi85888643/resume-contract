@@ -1,13 +1,13 @@
 version: 1
-profile: demo-product-marketing
+profile: demo-supply-chain-ops
 
 facts:
   required_terms:
-    - "林远"
-    - "138-0000-0000"
-    - "复旦大学"
-    - "武汉大学"
-    - "极光智能科技有限公司"
+    - "陈思远"
+    - "139-0000-0000"
+    - "华中科技大学"
+    - "哈尔滨工业大学"
+    - "宏川精密制造有限公司"
   banned_terms:
     - "行业第一"
     - "行业首创"
@@ -16,7 +16,7 @@ facts:
     - "精通"
     - "待确认"
   required_links:
-    - "https://example.com/linyuan"
+    - "https://example.com/chensiyuan"
 
 structure:
   section_order:
@@ -26,8 +26,8 @@ structure:
     - "技能"
   education_section: "教育背景"
   experience_subsection_order:
-    - "新品上市"
-    - "生态内容"
+    - "需求与库存"
+    - "交付与降本"
   line_limits:
     edu_entry_body_lines: 1
     single_line_bullets_for_headers:
