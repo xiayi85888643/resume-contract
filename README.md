@@ -1,5 +1,7 @@
 # resume-contract
 
+![resume-contract banner](docs/assets/banner.jpg)
+
 > **给国内校招 / 社招第一跳准备的「防翻车」定向简历引擎：**
 > 丢进去你以前攒的那几份 PDF 简历，自动扒出你的排版习惯，划好“绝对不能瞎写”的红线，再按目标 JD 批量出单页 A4 简历——**顺便用代码卡死字号、黑白灰度和每一行的排版长度，彻底治好 AI 改简历的“多出两字换一行”强迫症。**
 
@@ -43,6 +45,8 @@
 ---
 
 ## 整体怎么跑的？
+
+![resume-contract pipeline](docs/assets/pipeline.jpg)
 
 ```mermaid
 flowchart LR
