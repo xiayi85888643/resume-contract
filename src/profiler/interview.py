@@ -142,7 +142,7 @@ def enrich_fact_bank(
 
 
 def run_interactive_interview(questions: list[dict]) -> list[dict]:
-    print(f'\n=== 过往简历总结器 · 10 问经历丰富访谈（共 {len(questions)} 题，直接回车可跳过） ===\n')
+    print(f'\n=== 一岗一简历-个人经验库 · 10 问经历丰富访谈（共 {len(questions)} 题，直接回车可跳过） ===\n')
     results = []
     for idx, q in enumerate(questions, start=1):
         print(f'[{idx}/{len(questions)}] 【{q.get("topic", "")}】{q["question"]}')
