@@ -28,6 +28,7 @@ from extract_facts import (  # noqa: E402
 )
 from tailor import tailor_and_heal  # noqa: E402
 from openai_client import LLMConfig, chat_completion  # noqa: E402
+from interview import generate_questions, enrich_fact_bank, run_interactive_interview  # noqa: E402
 
 
 def run_build(md: Path, style: Path, rules: Path, out: Path, html: Path | None, copy_to: Path | None) -> dict:
@@ -110,6 +111,17 @@ def main():
     p_tailor.add_argument('--base-url', type=str, default=None)
     p_tailor.add_argument('--api-key', type=str, default=None)
 
+    p_iv = sub.add_parser('interview', help='Ask 10 structured questions to enrich fact-bank.md.')
+    p_iv.add_argument('--fact-bank', required=True, type=Path, help='fact-bank.md path')
+    p_iv.add_argument('--target-role', type=str, default='', help='Optional target role or JD summary')
+    p_iv.add_argument('--use-llm', action='store_true', help='Use OpenAI-compatible API to tailor questions & merge')
+    p_iv.add_argument('--export-questions', type=Path, default=None, help='Export 10 questions JSON')
+    p_iv.add_argument('--answers', type=Path, default=None, help='Answered questions JSON for non-interactive merge')
+    p_iv.add_argument('--out', type=Path, default=None, help='Output Markdown path (defaults to --fact-bank)')
+    p_iv.add_argument('--model', type=str, default=None)
+    p_iv.add_argument('--base-url', type=str, default=None)
+    p_iv.add_argument('--api-key', type=str, default=None)
+
     args = parser.parse_args()
 
     if args.command == 'extract-facts':
@@ -160,6 +172,40 @@ def main():
         print(json.dumps(result, ensure_ascii=False, indent=2))
         if not result['passed']:
             raise SystemExit(1)
+        return
+
+    if args.command == 'interview':
+        fact_text = args.fact_bank.read_text(encoding='utf-8') if args.fact_bank.exists() else ''
+        llm_fn = None
+        if args.use_llm:
+            cfg = LLMConfig.from_env(api_key=args.api_key, base_url=args.base_url, model=args.model)
+            llm_fn = lambda msgs, rf: chat_completion(msgs, cfg, response_format=rf)
+        if args.answers:
+            qa_pairs = json.loads(args.answers.read_text(encoding='utf-8'))
+            if isinstance(qa_pairs, dict) and 'questions' in qa_pairs:
+                qa_pairs = qa_pairs['questions']
+        else:
+            qs = generate_questions(fact_text, target_role=args.target_role, llm_call=llm_fn)
+            if args.export_questions:
+                args.export_questions.parent.mkdir(parents=True, exist_ok=True)
+                args.export_questions.write_text(
+                    json.dumps({'questions': qs}, ensure_ascii=False, indent=2), encoding='utf-8'
+                )
+                print(json.dumps({'exported_questions': str(args.export_questions), 'count': len(qs)}, ensure_ascii=False))
+                return
+            qa_pairs = run_interactive_interview(qs)
+        enriched = enrich_fact_bank(fact_text, qa_pairs, llm_call=llm_fn)
+        out_path = args.out or args.fact_bank
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(enriched, encoding='utf-8')
+        qa_log = out_path.parent / 'interview-qa.json'
+        qa_log.write_text(json.dumps(qa_pairs, ensure_ascii=False, indent=2), encoding='utf-8')
+        print(json.dumps({
+            'fact_bank': str(out_path),
+            'qa_log': str(qa_log),
+            'answered_count': sum(1 for x in qa_pairs if (x.get('answer') or '').strip()),
+            'total_questions': len(qa_pairs),
+        }, ensure_ascii=False, indent=2))
         return
 
     if args.command == 'extract-style':

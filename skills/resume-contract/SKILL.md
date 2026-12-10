@@ -24,6 +24,14 @@ python src/cli.py extract-facts \
   [--use-llm]
 ```
 
+Optionally run the 10-question interview to enrich thin experiences with verified metrics, ownership, and omitted projects (either interactively via `python src/cli.py interview --fact-bank profiles/<profile>/fact-bank.md` or by exporting questions with `--export-questions` and asking the user directly):
+
+```bash
+python src/cli.py interview \
+  --fact-bank profiles/<profile>/fact-bank.md \
+  --export-questions profiles/<profile>/questions.json
+```
+
 Review `profiles/<profile>/style-contract.yaml`, `profiles/<profile>/rules.yaml`, and `profiles/<profile>/fact-bank.md` with the user so they can customize `required_terms`, `banned_terms`, `section_order`, or `min_body_line_ratio`.
 
 ## Step 2: Analyze the JD & Research Company Context

@@ -1,9 +1,9 @@
-# resume-contract
+# 过往简历总结器（resume-contract）
 
-![resume-contract banner](docs/assets/banner.jpg)
+![过往简历总结器 banner](docs/assets/banner.jpg)
 
-> **给国内校招 / 社招第一跳准备的「防翻车」定向简历引擎：**
-> 丢进去你以前攒的那几份 PDF 简历，自动扒出你的排版习惯，划好“绝对不能瞎写”的红线，再按目标 JD 批量出单页 A4 简历——**顺便用代码卡死字号、黑白灰度和每一行的排版长度，彻底治好 AI 改简历的“多出两字换一行”强迫症。**
+> **给国内校招 / 社招初次跳槽准备的定向简历引擎：**
+> 丢进去你以前攒的那几份 PDF 简历，自动总结你的排版样式特征，回答 10 个追问把干瘪的经历库挖深补全，再划好“绝对不能瞎写”的红线，按目标 JD 快速出单页 A4 简历——**顺便用代码卡死字号、黑白灰度和每一行的排版长度，彻底治好 AI 改简历的“多出两字换一行”强迫症。**
 
 [中文说明（先看这个）](#为什么做这个东西) · [English Summary](#english-summary)
 
@@ -18,10 +18,10 @@
 3. **AI 喜欢瞎编，还会把旧数据翻出来**：你上个月明明更新了最新项目数据，结果 AI 顺手又把半年前的老口径抄回去了，甚至替你吹出“行业第一”“精通全栈”这种面试一问就露馅的词。
 4. **不想套花里胡哨的“硅谷模板”**：国内大厂 HR 和业务面试官每天刷几百份简历，**干净、克制、黑白单页 A4、一眼扫清重点**才是最稳的，根本不需要五颜六色的进度条和双栏卡片。
 
-所以做了 **`resume-contract`**——把改简历这件事从“跟大模型抽盲盒”，变成**有规矩、能验收、可复用**的自动化流水线：
+所以做了 **`过往简历总结器`（`resume-contract`）**——把改简历这件事从“跟大模型抽盲盒”，变成**有规矩、能验收、可复用**的自动化流水线：
 
-- **① 先偷师你自己（`extract-style`）**：上传你之前做过的几份 PDF 简历，程序直接量出你习惯的页边距、字号层级、分隔线颜色和板块顺序，生成一份属于你自己的排版合同 `style-contract.yaml`（当然也自带一套实战打磨好的“国内大厂纯黑白单页 A4”默认模板）。
-- **② 合并事实库，新口径压死旧口径（`extract-facts`）**：把你历史不同版本的简历合并成一份 `fact-bank.md`。同一个经历数字变了？**默认以最新那份简历为准**，顺手把过时的旧数字丢进黑名单 `banned_terms`，防止 AI 哪天发疯又写回去。
+- **① 先总结你自己的排版样式（`extract-style`）**：上传你之前做过的几份 PDF 简历，程序直接量出你习惯的页边距、字号层级、分隔线颜色和板块顺序，生成一份属于你自己的排版合同 `style-contract.yaml`（当然也自带一套实战打磨好的“国内大厂纯黑白单页 A4”默认模板）。
+- **② 合并事实库 + 回答 10 个问题丰富经历（`extract-facts` + `interview`）**：先把你历史不同版本的简历合并成 `fact-bank.md`（同一个经历数字变了，**默认以最新那份为准**，旧数字顺手丢进黑名单 `banned_terms`）；如果以前写的太干瘪，跑一遍 `interview`，程序会针对性追问 **10 个问题**（缺啥指标/分母口径、哪些是你独立主导的、有哪些被一页纸删掉的好经历、有哪些工具与 AI 实践等），把你的回答直接补进事实库！
 - **③ 按 JD 改稿 + 代码级“监工”打回重写（`tailor` / `build`）**：接入 OpenAI 兼容接口（或直接配合 Claude Code / Antigravity / Codex 用 [SKILL.md](skills/resume-contract/SKILL.md) 跑），每次导出 PDF 后，脚本会拿显微镜逐字验收：
   - 超出 1 页？**打回重写！**
   - 某行结尾只剩几个字（实测字形宽度 `< 55%`）？**打回重写！**（而且防作弊：不靠塞空格糊弄，逼它精炼句子或补真实细节）
@@ -50,10 +50,12 @@
 
 ```mermaid
 flowchart LR
-  A["你以前的几份 PDF 简历"] --> B["extract-style 扒出排版习惯"]
+  A["你以前的几份 PDF 简历"] --> B["extract-style 总结排版习惯"]
   A --> C["extract-facts 合并事实库（新压旧）"]
   B --> D["style-contract.yaml（排版合同）"]
   C --> E["fact-bank.md + rules.yaml（事实与红线）"]
+  E --> Q["interview 回答 10 个问题丰富经历"]
+  Q --> E
   F["想投的目标 JD"] --> G["tailor / AI Agent 定向写稿"]
   D --> G
   E --> G
@@ -103,6 +105,12 @@ python src/cli.py extract-facts \
   --inputs profiles/me/uploads/* \
   --out-dir profiles/me \
   --rules profiles/me/rules.yaml
+
+# 第三步（强烈推荐）：回答 10 个问题，把干瘪的经历库挖深补全
+python src/cli.py interview \
+  --fact-bank profiles/me/fact-bank.md \
+  --target-role "你想投的目标方向（如：品牌营销 / 供应链计划）"
+# （如果配了 OPENAI_API_KEY，加个 --use-llm 会按你的简历内容定制 10 道追问并自动融合）
 ```
 跑完打开 `profiles/me/style-contract.yaml` 和 `profiles/me/rules.yaml`，按自己喜好改一下：
 - 哪些词**绝对不能出现**（`banned_terms`，比如老数据、保密词、“精通”“行业第一”）；
@@ -145,11 +153,12 @@ python src/cli.py extract-facts \
 ```text
 resume-contract/
 ├── src/
-│   ├── cli.py                   # 统一命令行入口 (extract-style / extract-facts / tailor / build / verify)
+│   ├── cli.py                   # 统一命令行入口 (extract-style / extract-facts / interview / tailor / build / verify)
 │   ├── llm/openai_client.py     # 轻量 OpenAI 兼容接口客户端
 │   ├── profiler/
 │   │   ├── extract_style.py     # 历史 PDF 排版 DNA 逆向提取器
-│   │   └── extract_facts.py     # 历史经历合并器（最新口径覆盖旧版）
+│   │   ├── extract_facts.py     # 历史经历合并器（最新口径覆盖旧版）
+│   │   └── interview.py         # 10 问访谈经历丰富模块
 │   ├── matcher/tailor.py        # JD 定向匹配 + 自愈修稿闭环
 │   ├── renderer/build.mjs       # 配置驱动 Markdown -> HTML -> Playwright A4 PDF
 │   └── validator/verify_pdf.py  # 字形级 + 像素级硬验收脚本

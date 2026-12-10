@@ -11,6 +11,7 @@ sys.path.insert(0, str(REPO_ROOT / 'src' / 'profiler'))
 sys.path.insert(0, str(REPO_ROOT / 'src' / 'matcher'))
 
 from extract_facts import deterministic_merge  # noqa: E402
+from interview import generate_questions, enrich_fact_bank  # noqa: E402
 from tailor import tailor_and_heal  # noqa: E402
 
 
@@ -79,6 +80,23 @@ def test_self_healing_loop_repairs_qa_failures():
         print('[PASS] test_self_healing_loop_repairs_qa_failures')
 
 
+def test_10_question_interview_enriches_fact_bank():
+    base_fact = '# 事实库\n- 参与工厂仓储改善项目。\n'
+    qs = generate_questions(base_fact, target_role='供应链计划')
+    assert len(qs) == 10
+    qa_pairs = [
+        {**qs[0], 'answer': '主导华东两座工厂 S&OP 滚动评审，主计划达成率提升 9 个百分点。'},
+        {**qs[1], 'answer': 'SKU 周转天数由 54 天降至 41 天（统计口径：24 个月出货均值）。'},
+        *[{**q, 'answer': ''} for q in qs[2:]],
+    ]
+    enriched = enrich_fact_bank(base_fact, qa_pairs)
+    assert '补充经历细节（10 问访谈确认）' in enriched
+    assert '54 天降至 41 天' in enriched
+    assert '主计划达成率提升 9 个百分点' in enriched
+    print('[PASS] test_10_question_interview_enriches_fact_bank')
+
+
 if __name__ == '__main__':
     test_latest_overrides_older_merge()
     test_self_healing_loop_repairs_qa_failures()
+    test_10_question_interview_enriches_fact_bank()
