@@ -276,6 +276,57 @@ strong {
 `.trim();
 }
 
+async function launchBrowser(chromium) {
+  try {
+    return await chromium.launch({ headless: true });
+  } catch (primaryErr) {
+    const cacheRoots = [
+      process.env.PLAYWRIGHT_BROWSERS_PATH,
+      process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'ms-playwright'),
+      process.env.HOME && path.join(process.env.HOME, 'Library/Caches/ms-playwright'),
+      process.env.HOME && path.join(process.env.HOME, '.cache/ms-playwright'),
+    ].filter(Boolean);
+
+    const relCandidates = [
+      ['chrome-win', 'chrome.exe'],
+      ['chrome-win64', 'chrome.exe'],
+      ['chrome-headless-shell-win64', 'chrome-headless-shell.exe'],
+      ['chrome-linux', 'chrome'],
+      ['chrome-mac', 'Chromium.app/Contents/MacOS/Chromium'],
+    ];
+
+    try {
+      const { readdirSync } = createRequire(import.meta.url)('node:fs');
+      for (const root of cacheRoots) {
+        if (!existsSync(root)) continue;
+        const dirs = readdirSync(root)
+          .filter(d => d.startsWith('chromium-') || d.startsWith('chromium_headless_shell-'))
+          .sort()
+          .reverse();
+        for (const d of dirs) {
+          for (const rel of relCandidates) {
+            const exe = path.join(root, d, ...rel);
+            if (existsSync(exe)) {
+              return await chromium.launch({ headless: true, executablePath: exe });
+            }
+          }
+        }
+      }
+    } catch {
+      // Ignore cache scan errors and try system browser channels
+    }
+
+    for (const channel of ['chrome', 'msedge']) {
+      try {
+        return await chromium.launch({ headless: true, channel });
+      } catch {
+        // Try next channel
+      }
+    }
+    throw primaryErr;
+  }
+}
+
 async function main() {
   const args = parseArgs(process.argv);
   if (!args.md || !args.style || !args.out) {
@@ -318,7 +369,7 @@ ${bodyHtml}
   await writeFile(htmlPath, doc, 'utf8');
 
   const { chromium } = await loadPlaywright();
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser(chromium);
   try {
     const page = await browser.newPage({ viewport: { width: 1240, height: 1754 } });
     await page.goto(pathToFileURL(htmlPath).href, { waitUntil: 'load' });

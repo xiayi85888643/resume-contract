@@ -1,187 +1,93 @@
-# 一岗一简历-个人经验库（resume-contract）
+# 一岗一简历 · 求职小助手（resume-contract）
 
-![一岗一简历-个人经验库 banner](docs/assets/banner.jpg)
+![一岗一简历 banner](docs/assets/banner.jpg)
 
-> **建立个人经历库，根据你提交的 JD，动态生成对应岗位的合适简历。**
-> 先汇总你的过往简历 + 回答 10 个追问把个人经历库丰富起来，再针对不同岗位，从经历库里挑出最匹配的不同经历，生成对口的单页 A4 简历——同时自动沿用你自己的排版习惯，用代码卡死字号、黑白灰度和每一行的排版长度，彻底省去反复调格式的麻烦。
-
-[中文说明（先看这个）](#为什么做这个东西) · [English Summary](#english-summary)
+> **不用懂代码、不用配任何 API Key，专为普通求职者做的本地求职小助手。**
+> 把招聘截图或岗位文字丢进来，自动从你的经历里挑出最匹配的内容，排成干净漂亮的一页 A4 简历；等你想去面试这家公司了，再帮你查公司近况、同岗位其他要求和网友面评；等你拿到面试机会了，一键生成专属《第一次面试急救包》。
 
 ---
 
-## 为什么做这个东西？
+## 小白怎么安装使用？（只要一句话）
 
-如果你正在国内找**校招**，或者工作一两年准备**第一次跳槽**，大概每天都在 BOSS 直聘 / 官网之间经历这些血压飙升的瞬间：
+不需要自己敲复杂命令，也不需要去申请任何模型 API 密钥：
 
-1. **一岗一改改到麻木**：投品牌、投 GTM、投用研、投运营，每次都要手动复制 Word/Markdown 改重点，改着改着不知道哪版才是最新的。
-2. **AI 帮你改完，排版直接炸了**：原本漂漂亮亮的一页 A4，大模型热心帮你扩写完变成 **1.15 页**；或者某段话换行后，最后一行孤零零挂着**「与复盘。」**三个字，看着极其难受。
-3. **AI 喜欢瞎编，还会把旧数据翻出来**：你上个月明明更新了最新项目数据，结果 AI 顺手又把半年前的老口径抄回去了，甚至替你吹出“行业第一”“精通全栈”这种面试一问就露馅的词。
-4. **不想套花里胡哨的“硅谷模板”**：国内大厂 HR 和业务面试官每天刷几百份简历，**干净、克制、黑白单页 A4、一眼扫清重点**才是最稳的，根本不需要五颜六色的进度条和双栏卡片。
+1. 打开你电脑上的本地 AI 助手（比如 **WorkBuddy**、**Trae**、**Claude**、**Codex** 等）；
+2. 直接复制下面这句话发给它：
 
-所以做了 **`一岗一简历-个人经验库`（`resume-contract`）**——核心就干两件最实在的事：**先把经历库养肥，再按不同岗位挑不同经历出对口简历**：
+```text
+帮我装一下这个求职简历 skill 并打开网页界面：https://github.com/xiayi85888643/resume-contract
+```
 
-- **① 先把个人经历库做厚（`extract-facts` + `interview`）**：先把你手头所有旧版简历合并成一个全量经历库 `fact-bank.md`（同一段经历数字有更新时，**以最新那份为准**，过时旧数字自动进黑名单 `banned_terms`）；接着跑一遍 10 问访谈，把以前没写透的数据口径、独立主导动作、交付物和因为“一页纸塞不下”被删掉的经历全挖出来，让经历库真正丰满起来。
-- **② 顺便记住你的排版习惯（`extract-style`）**：上传你之前做过的几份 PDF 简历，程序自动量出你习惯的页边距、字号层级、分隔线颜色和板块顺序，生成属于你的排版合同 `style-contract.yaml`（也自带一套实战打磨好的“国内大厂纯黑白单页 A4”默认模板）。
-- **③ 针对不同岗位挑不同经历，生成对口内容 + 自动验收排版（`tailor` / `build`）**：面对不同岗位 JD（比如同时投品牌营销、产品运营、用户研究），大模型只从你的全量经历库里**挑选最对口的几段经历并按岗位视角重写表达**，不瞎编、不翻旧账；每次导出 PDF 后还会用脚本逐字验收：
-  - 超出 1 页？**打回重写！**
-  - 某行结尾只剩几个字（实测字形宽度 `< 55%`）？**打回重写！**（而且防作弊：不靠塞空格糊弄，逼它精炼句子或补真实细节）
-  - 混进了禁用词、旧数字、或者实习经历折成了两行？**打回重写！**
-  - 偷偷带了彩色、字体没嵌入、或者复制粘贴出来中文乱码/错序？**打回重写！**
-  - 直到所有红线全部过关（`errors: []`），同时生成高清渲染图 `qa/render-1.png` 让你扫一眼就能直接投递。
+3. 装好后浏览器会自动弹出 **「一岗一简历 · 求职小助手」** 网页（以后想打开也可以随时双击文件夹里的 `start-web.cmd`，或者跟你的 AI 助手说一句“打开求职小助手”）。
 
 ---
 
-## 和 GitHub 上其他热门简历工具有啥不一样？
+## 它是怎么陪你找工作的？（三步走，不乱跑）
 
-做之前专门查了一圈重，尽量不重复造轮子：
-
-| 已有热门项目 | 它们主要解决什么 | `resume-contract` 的不一样 |
-|---|---|---|
-| **Reactive Resume** | 在线拖拽画简历，像 Canva 一样做页面 | 不用每次对着 UI 手动拖，纯文本 + 规则驱动，专攻多 JD 批量定向 |
-| **RenderCV** | 写 YAML 编译成英文学术/工程风 LaTeX/Typst | 能直接从你过往 PDF 反推样式合同，更贴合中文单页排版和“逐行过半”审美 |
-| **Resume-Matcher / TailorCV** | 帮简历凑 ATS 关键词、让 LLM 改写 | 不靠嘴上嘱咐“别乱编”，而是用代码硬卡**必含词/禁用词/字形行宽/纯黑白** |
-| **da-luce/cvlint** | 给 LaTeX 简历做基础拼写和元数据检查 | 不只是检查，而是把报错 JSON 喂回大模型**自动修稿循环**，修到全绿才交付 |
-
----
-
-## 整体怎么跑的？
-
-![resume-contract pipeline](docs/assets/pipeline.jpg)
+很多工具一上来不管你投不投，先把一堆公司资料塞给你，或者改完简历格式全乱了。这个小助手完全按你找工作的真实节奏来：
 
 ```mermaid
 flowchart LR
-  A["你以前的几份 PDF 简历"] --> B["extract-style 总结排版习惯"]
-  A --> C["extract-facts 合并事实库（新压旧）"]
-  B --> D["style-contract.yaml（排版合同）"]
-  C --> E["fact-bank.md + rules.yaml（事实与红线）"]
-  E --> Q["interview 回答 10 个问题丰富经历"]
-  Q --> E
-  F["想投的目标 JD"] --> G["tailor / AI Agent 定向写稿"]
-  D --> G
-  E --> G
-  G --> H["build.mjs（Chromium 无头出 A4 PDF）"]
-  H --> I["verify_pdf.py（字形+像素硬验收）"]
-  I -- "有短尾行 / 超页 / 踩禁用词" --> G
-  I -- "全部通过 errors == []" --> J["最终可投递 PDF + 预览图"]
+  A["上传你以前的旧简历"] --> B["自动记住你的经历与排版习惯"]
+  C["发张岗位截图 / 粘贴岗位文字"] --> D["第1步：生成一页 A4 简历\n不满意随时用大白话改"]
+  B --> D
+  D -- "你觉得简历满意、想去面试这家时" --> E["第2步：查同岗其他招聘要求\n+ 公司最近业务 + 网友面试评价"]
+  E -- "发现新看重点可顺手回改简历" --> D
+  E -- "收到面试意向 / 约好面试时间后" --> F["第3步：生成《第一次面试急救包》\n1分钟自我介绍 / 常问问题 / 防追问提醒"]
 ```
+
+### 第 1 步：发截图出简历，随便改都不炸版面
+- **发图就行**：在 BOSS直聘、官网或小红书看到心仪岗位，直接截图按 `Ctrl + V` 粘进网页（或者粘贴文字），马上生成针对这个岗位的单页 A4 简历。
+- **不瞎编、不翻旧账**：只会用你以前旧简历里真实有过的经历；如果你最新简历更新过业绩数字，旧简历里的作废老数字会自动屏蔽，绝不替你乱吹牛。
+- **版面自动调漂亮**：自动卡死一页 A4 纸，不会多出尴尬的两三行到第二页，也不会出现某一行末尾孤零零挂着两三个字的难看排版。
+- **大白话二次修改**：觉得哪里想调？直接在网页输入框写“把活动策划那段放前面”“意向城市改成上海”，或者直接跟你的本地 AI 助手说话，网页上的 PDF 简历会自动同步更新。
+
+### 第 2 步：想去面试了，再查公司底细和网友面评
+- 刚出第一版简历时**不会**自作主张去搜公司，让你先专心把简历定稿。
+- 当你无需再改简历、或者对面 HR 来聊想要约面试时，点一下 **「查查公司情况和面试评价」**：
+  - **看看网上有没有这个岗位更多、不一样的招聘要求**（帮你发现隐藏加分项，还能一键补回简历里）；
+  - **看看这家公司最近的业务状况和主打产品**；
+  - **看看小红书、牛客等平台上有没有网友发过真实面试评价**（没搜到原题也会老老实实告诉你，绝不编假面经糊弄人）。
+
+### 第 3 步：拿到面试机会了，领《第一次面试急救包》
+- 当你收获明确面试意向时，点一下 **「生成第一次面试急救包」**，直接拿到 5 份救命干货：
+  1. **1 分钟口语自我介绍 & 换工作动机 / 谈薪怎么答**（照着顺两遍就能直接开口说）；
+  2. **HR 初聊 & 业务主管面最可能问你的问题**（直接标好每道题用你哪段真实经历来答）；
+  3. **你这份简历容易被追问的细节**（提醒你每个数字怎么解释口径，别不小心说漏嘴讲出旧简历的作废数字）；
+  4. **考前 10 分钟准备清单**（可在网页上直接打勾）；
+  5. **面试最后反问对方的问题清单**（问 HR 和问主管分开准备）。
 
 ---
 
-## 5 分钟上手
+## 保护你的个人隐私
 
-### 1. 装环境
-需要 **Python 3.10+** 和 **Node.js 18+**（用来跑 Playwright 无头浏览器精准导出 PDF）：
+你上传的所有旧简历、生成的定制简历 PDF 和面试急救包都只保存在你自己的电脑本地（`profiles/` 与 `output/` 文件夹默认已在 `.gitignore` 中排除，绝不会上传到网上）。
+
+---
+
+<details>
+<summary>附：给开发者 / 进阶用户的命令行参考（普通用户无需查看）</summary>
+
+需要 Python 3.10+ 与 Node.js 18+（自动复用系统已有 Chrome / Edge 或 Playwright 导出高精度 PDF）：
 
 ```bash
 pip install -r requirements.txt
 npm install
-```
-> 如果你电脑里别的地方已经装过 Playwright，不用重复下 Chromium，直接设置环境变量 `PLAYWRIGHT_PATH=/你的/node_modules/playwright` 就行。
 
-### 2. 先跑一遍自带的离线 Demo（不用 API Key）
-项目里放了一份完全虚构的示范简历，先跑通看看效果：
+# 启动本地网页界面
+python src/cli.py web --port 8765 --open
 
-```bash
-python src/cli.py build \
-  --md examples/demo-supply-chain-ops/resume.md \
-  --rules examples/demo-supply-chain-ops/rules.yaml \
-  --style templates/strict-bw-single-page/style-contract.yaml \
-  --out output/demo-supply-chain-ops.pdf
-```
-跑完后去 `output/` 看看生成的 PDF，顺便打开 `output/qa/validation.json` 和 `output/qa/render-1.png`，感受一下“逐行字形宽度验收”长什么样。
-
-### 3. 导入你自己的历史简历
-把你以前做过的几份简历丢进 `profiles/me/uploads/`（放心，`profiles/`、`output/`、`.env` 全都在 `.gitignore` 里，不会不小心传到 GitHub）：
-
-```bash
-# 第一步：从历史 PDF 里提取你的排版特征
-python src/cli.py extract-style \
-  --pdfs profiles/me/uploads/*.pdf \
-  --out-dir profiles/me \
-  --name my-style
-
-# 第二步：按时间顺序合并事实库（最新简历自动覆盖旧口径，旧数字记入黑名单）
-python src/cli.py extract-facts \
-  --inputs profiles/me/uploads/* \
-  --out-dir profiles/me \
-  --rules profiles/me/rules.yaml
-
-# 第三步（强烈推荐）：回答 10 个问题，把干瘪的经历库挖深补全
-python src/cli.py interview \
-  --fact-bank profiles/me/fact-bank.md \
-  --target-role "你想投的目标方向（如：品牌营销 / 供应链计划）"
-# （如果配了 OPENAI_API_KEY，加个 --use-llm 会按你的简历内容定制 10 道追问并自动融合）
-```
-跑完打开 `profiles/me/style-contract.yaml` 和 `profiles/me/rules.yaml`，按自己喜好改一下：
-- 哪些词**绝对不能出现**（`banned_terms`，比如老数据、保密词、“精通”“行业第一”）；
-- 哪些核心信息**必须出现**（`required_terms`，比如姓名、学校、核心战绩、作品集链接）；
-- 每行正文至少要占多少宽度（`min_body_line_ratio`，默认 `0.55`，也就是每行过半，消灭尴尬短尾行）；
-- 实习经历是不是强制单行、小标题是不是限制 6 个字以内且不许用“与/和/或”糊弄。
-
-### 4. 喂 JD 一键出稿（两种玩法）
-
-- **玩法 A：接 OpenAI 兼容 API 全自动跑（支持 OpenAI / DeepSeek / OpenRouter / Ollama）**
-  复制 `.env.example` 为 `.env` 或直接导出 `OPENAI_API_KEY`（可选 `OPENAI_BASE_URL` / `OPENAI_MODEL`）：
-  ```bash
-  python src/cli.py tailor \
-    --fact-bank profiles/me/fact-bank.md \
-    --jd path/to/target-jd.md \
-    --style profiles/me/style-contract.yaml \
-    --rules profiles/me/rules.yaml \
-    --out output/目标公司-目标岗位.pdf \
-    --max-retries 3
-  ```
-  如果第一版没过硬验收，它会自动把报错喂回模型局部微调，最多重试 3 轮直到全绿。
-
-- **玩法 B：直接交给手头的 AI 编程助手（Antigravity / Claude Code / Codex）**
-  把仓库里的 [`skills/resume-contract/SKILL.md`](skills/resume-contract/SKILL.md) 喂给你的 Agent，然后直接丢给它 JD 截图或文字，它会按流程自己查公司背景、写稿、跑 `build` + `verify` 修到全过、再看渲染图确认无误后交给你。
-
----
-
-## `verify_pdf.py` 到底帮你把了哪些关？
-
-- **单页不溢出**：严控 `max_pages`（默认 1 页）、A4 尺寸、上下安全边距无裁切。
-- **消灭短尾行（核心强迫症福音）**：用 `pdfplumber` 测每一行真实可见字符的物理横向跨度，要求正文每一行（包括折行尾行）实测宽度 `≥ 55%`。
-- **真·黑白灰**：同时检查 PDF 矢量文字/分隔线和渲染成 PNG 后的每一个像素点，杜绝不知哪冒出来的藏蓝/灰蓝标题。
-- **ATS 复制不乱码**：检查字体全部内嵌、超链接可点击，且 PDF 提取出的中文字符顺序与 Markdown 源稿 100% 一致。
-- **内容与结构红线**：必含词、禁用词、板块先后顺序、小标题字数上限与禁连词、教育背景严格两行、指定实习段严格单行。
-
----
-
-## 目录一览
-
-```text
-resume-contract/
-├── src/
-│   ├── cli.py                   # 统一命令行入口 (extract-style / extract-facts / interview / tailor / build / verify)
-│   ├── llm/openai_client.py     # 轻量 OpenAI 兼容接口客户端
-│   ├── profiler/
-│   │   ├── extract_style.py     # 历史 PDF 排版 DNA 逆向提取器
-│   │   ├── extract_facts.py     # 历史经历合并器（最新口径覆盖旧版）
-│   │   └── interview.py         # 10 问访谈经历丰富模块
-│   ├── matcher/tailor.py        # JD 定向匹配 + 自愈修稿闭环
-│   ├── renderer/build.mjs       # 配置驱动 Markdown -> HTML -> Playwright A4 PDF
-│   └── validator/verify_pdf.py  # 字形级 + 像素级硬验收脚本
-├── skills/resume-contract/
-│   └── SKILL.md                 # 面向 AI Coding Agent 的标准工作流 Skill
-├── templates/strict-bw-single-page/
-│   ├── style-contract.yaml      # 默认黑白单页 A4 排版合同
-│   └── rules.yaml               # 默认事实红线与排版验收规则
-├── examples/demo-supply-chain-ops/
-│   ├── resume.md                # 可直接运行的虚构示范简历（工业工程/供应链方向）
-│   └── rules.yaml
-├── tests/test_pipeline.py       # 事实合并与自愈闭环离线测试
-├── .env.example
-├── .gitignore                   # 自动忽略 .env、profiles/、output/、**/qa/，保护个人隐私
-└── LICENSE                      # MIT
+# 运行自动化测试
+python tests/test_pipeline.py
 ```
 
----
+目录结构：
+- `start-web.cmd`：Windows 双击启动网页小助手
+- `src/web/`：零额外依赖本地网页服务与前端界面
+- `src/llm/local_ai.py`：免配置本地 AI 自动桥接与中文岗位匹配引擎
+- `src/intel/`：截图文字提取、多平台岗位/公司/面评检索与面试急救包生成
+- `src/workflow/session_store.py`：三步走状态流转与本地版本保存
+- `src/renderer/build.mjs` & `src/validator/verify_pdf.py`：单页 A4 渲染与排版质量检查
+- `skills/resume-contract/SKILL.md`：供 WorkBuddy / Claude / Codex 等本地助手读取的协同工作流
 
-## English Summary
-
-**`resume-contract`** is a contract-driven tailored resume engine designed for precision job applications:
-
-- **`extract-style`**: Reverse-engineers margins, font hierarchy, dividers, grayscale palette, bullet indent, and section order from your past PDF resumes into `style-contract.yaml`.
-- **`extract-facts`**: Merges chronological resumes into `fact-bank.md` with a **latest-overrides-older** policy, logging superseded metrics into `rules.yaml` (`banned_terms`).
-- **`tailor` / `build` / `verify`**: Renders deterministic A4 PDFs via Playwright and enforces glyph-level QA (`min_body_line_ratio >= 0.55`, embedded fonts, vector & pixel grayscale, CJK text-order fidelity, required/banned terms), automatically feeding structured `qa/validation.json` errors back to any OpenAI-compatible LLM (or coding agent via [`SKILL.md`](skills/resume-contract/SKILL.md)) until `errors == []`.
+</details>

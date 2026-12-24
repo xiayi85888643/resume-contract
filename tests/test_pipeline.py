@@ -1,18 +1,21 @@
-"""Automated tests for chronological fact merge (latest overrides older) and self-healing QA loop."""
+"""Automated tests for chronological fact merge, self-healing QA loop, secondary revision, and 3-stage workflow."""
 import json
 import sys
 import tempfile
 from pathlib import Path
-
-import yaml
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / 'src' / 'profiler'))
 sys.path.insert(0, str(REPO_ROOT / 'src' / 'matcher'))
+sys.path.insert(0, str(REPO_ROOT / 'src' / 'intel'))
+sys.path.insert(0, str(REPO_ROOT / 'src' / 'workflow'))
 
 from extract_facts import deterministic_merge  # noqa: E402
-from interview import generate_questions, enrich_fact_bank  # noqa: E402
-from tailor import tailor_and_heal  # noqa: E402
+from interview import enrich_fact_bank, generate_questions  # noqa: E402
+from tailor import revise_and_heal, tailor_and_heal  # noqa: E402
+from jd_parser import heuristic_parse_jd_meta, windows_native_ocr  # noqa: E402
+import session_store  # noqa: E402
 
 
 def test_latest_overrides_older_merge():
@@ -30,7 +33,6 @@ def test_latest_overrides_older_merge():
 def test_self_healing_loop_repairs_qa_failures():
     demo_dir = REPO_ROOT / 'examples' / 'demo-supply-chain-ops'
     valid_md = (demo_dir / 'resume.md').read_text(encoding='utf-8')
-    # Deliberately inject a banned term ("精通") and a short orphan line ("复盘。") on attempt 0
     broken_md = valid_md.replace(
         '熟练运用 **SAP（MM/PP）、SQL',
         '精通 **SAP（MM/PP）、SQL',
@@ -48,7 +50,6 @@ def test_self_healing_loop_repairs_qa_failures():
                 'jd_evidence_mapping': [{'jd_requirement': 'S&OP', 'matched_evidence': '产销协同', 'metric_or_deliverable': '9pp'}],
                 'resume_markdown': broken_md,
             }, ensure_ascii=False)
-        # Verify the repair prompt received exact QA failures from verify_pdf.py
         user_msg = messages[-1]['content']
         assert 'Hit banned term: 精通' in user_msg, f'Expected banned term error in prompt: {user_msg}'
         assert 'short_body_lines_below_threshold' in user_msg
@@ -80,6 +81,106 @@ def test_self_healing_loop_repairs_qa_failures():
         print('[PASS] test_self_healing_loop_repairs_qa_failures')
 
 
+def test_secondary_revision_and_3_stage_gated_funnel():
+    demo_dir = REPO_ROOT / 'examples' / 'demo-supply-chain-ops'
+    valid_md = (demo_dir / 'resume.md').read_text(encoding='utf-8')
+
+    sample_jd = (
+        '岗位：供应链计划与产销协同经理\n'
+        '公司：追觅科技\n'
+        '地点：苏州\n'
+        '职责：\n'
+        '1. 负责核心产品线月度 S&OP 滚动需求评审与安全库存策略优化；\n'
+        '2. 搭建 SQL / Power BI 齐套预警看板推进跨部门降本增效。\n'
+    )
+    meta = heuristic_parse_jd_meta(sample_jd)
+    assert meta['company'] == '追觅科技'
+    assert '供应链计划' in meta['role']
+    assert meta['city'] == '苏州'
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp_apps = Path(tmpdir) / 'applications'
+        with mock.patch.object(session_store, 'APPLICATIONS_ROOT', tmp_apps):
+            # Stage 0: Create application -> MUST NOT run Stage 1 intel or Stage 2 kit yet!
+            app0 = session_store.create_application_stage0(
+                jd_text=sample_jd,
+                profile_id='demo-supply-chain-ops',
+                llm_config=None,
+                use_auto_llm=False,
+            )
+            assert app0['stage'] == 'resume_ready'
+            assert app0['qa']['passed'] is True
+            assert app0['intel'] is None, 'Stage 1 intel must NOT run automatically during Stage 0!'
+            assert app0['emergency_kit'] is None, 'Stage 2 kit must NOT run automatically during Stage 0!'
+            assert app0['current_version'] == 1
+
+            # Stage 0 Secondary Revision WITHOUT any API key using plain-Chinese instruction!
+            app_rev = session_store.revise_application_stage0(
+                app_id=app0['id'],
+                instruction='把意向地改成上海；突出看板搭建',
+                auto_heal=False,
+                llm_config=None,
+                use_auto_llm=False,
+            )
+            assert app_rev['current_version'] == 2
+            assert app_rev['qa']['passed'] is True
+            assert '上海' in app_rev['resume_markdown']
+            assert app_rev['stage'] == 'resume_ready'
+            assert app_rev['intel'] is None
+
+            # Stage 1: Triggered explicitly when user decides to pursue / enter interview talks
+            fake_evidence = {
+                'opencli_detected': True,
+                'chrome_bridge_connected': True,
+                'channels_used': ['opencli:36kr', 'opencli:xiaohongshu', 'opencli:duckduckgo'],
+                'raw_company_items': [
+                    {'title': '追觅科技清洁电器全球出货持续增长', 'snippet': '扫地机与洗地机多品类扩张', 'url': 'https://36kr.com/p/1', 'source': 'opencli:36kr'}
+                ],
+                'raw_jd_items': [
+                    {'title': '追觅科技 - 高级S&OP供应链计划专员', 'snippet': '额外强调海外仓备货协同与周度滚动预测准确率考核', 'url': 'https://example.com/jd2', 'source': 'opencli:duckduckgo'}
+                ],
+                'raw_review_items': [
+                    {'title': '追觅供应链一面二面面经分享', 'snippet': '业务主管问得非常细，重点追问库存周转天数怎么算的以及S&OP冲突怎么拍板', 'url': 'https://xiaohongshu.com/explore/1', 'source': 'opencli:xiaohongshu'}
+                ],
+            }
+            app1 = session_store.trigger_application_stage1_intel(
+                app_id=app0['id'],
+                llm_config=None,
+                evidence_override=fake_evidence,
+                use_auto_llm=False,
+            )
+            assert app1['stage'] == 'intel_ready'
+            assert app1['intel'] is not None
+            assert app1['intel']['interview_reviews']['has_public_reviews'] is True
+            assert app1['intel']['variant_jds']['has_more_jds'] is True
+            assert app1['emergency_kit'] is None, 'Stage 2 emergency kit must wait until interview intent!'
+
+            # Stage 2: Triggered explicitly when user receives interview intent
+            app2 = session_store.trigger_application_stage2_kit(
+                app_id=app0['id'],
+                llm_config=None,
+                use_auto_llm=False,
+            )
+            assert app2['stage'] == 'kit_ready'
+            assert app2['emergency_kit'] is not None
+            kit = app2['emergency_kit']
+            assert kit['opening_and_motivation']['elevator_pitch_60s']
+            assert len(kit['round_by_round_playbook']) >= 2
+            assert len(kit['resume_deep_dive_defense']['item_by_item_defense']) >= 3
+            assert '精通' in kit['resume_deep_dive_defense']['banned_terms_redlines']
+            assert len(kit['pre_interview_checklist']) >= 3
+            assert len(kit['questions_to_ask_interviewer']['to_hiring_manager']) >= 2
+
+            # Also verify OCR works on the rendered PNG resume image (Windows native OCR check)
+            png_path = tmp_apps / app0['id'] / 'qa' / 'render-1.png'
+            ocr_out = windows_native_ocr(png_path)
+            if ocr_out:
+                assert '陈思远' in ocr_out or '供应链' in ocr_out
+                print('[PASS] windows_native_ocr verified on rendered PNG')
+
+    print('[PASS] test_secondary_revision_and_3_stage_gated_funnel')
+
+
 def test_10_question_interview_enriches_fact_bank():
     base_fact = '# 事实库\n- 参与工厂仓储改善项目。\n'
     qs = generate_questions(base_fact, target_role='供应链计划')
@@ -99,4 +200,5 @@ def test_10_question_interview_enriches_fact_bank():
 if __name__ == '__main__':
     test_latest_overrides_older_merge()
     test_self_healing_loop_repairs_qa_failures()
+    test_secondary_revision_and_3_stage_gated_funnel()
     test_10_question_interview_enriches_fact_bank()

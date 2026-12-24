@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>一岗一简历 · 求职小助手</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="brand-box">
+        <div class="brand-badge">求职小助手</div>
+        <h1 class="brand-title">一岗一简历</h1>
+        <p class="brand-sub">发个岗位截图 → 自动出简历 → 约面有急救包</p>
+      </div>
+
+      <div class="profile-box">
+        <div class="field-header">
+          <label for="profileSelect">正在使用的简历底稿</label>
+          <button id="btnOpenOnboard" class="link-btn" type="button">+ 上传我的旧简历</button>
+        </div>
+        <select id="profileSelect" class="select-input"></select>
+      </div>
+
+      <div class="sidebar-action">
+        <button id="btnNewApp" class="btn btn-primary btn-block" type="button">+ 投一个新岗位</button>
+      </div>
+
+      <div class="app-list-header">
+        <span>我投过的岗位</span>
+        <span id="appCountBadge" class="pill-count">0</span>
+      </div>
+      <div id="appList" class="app-list"></div>
+
+      <div class="sidebar-footer">
+        <div class="helper-tip">
+          💡 你既可以直接在网页里点按钮操作，也可以随时在本地助手（如 WorkBuddy）里打字交代，这里会自动同步更新。
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-stage">
+      <!-- Global Loading Overlay -->
+      <div id="loadingOverlay" class="loading-overlay hidden">
+        <div class="loading-card">
+          <div class="spinner"></div>
+          <h3 id="loadingTitle">正在帮你处理…</h3>
+          <p id="loadingDesc">马上就好，请稍等几秒钟</p>
+        </div>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="toastBar" class="toast hidden"></div>
+
+      <!-- VIEW 1: New Job Input -->
+      <section id="viewComposer" class="composer-view">
+        <div class="composer-header">
+          <div>
+            <span class="eyebrow">第一步 · 发岗位出简历</span>
+            <h2>把你想投的岗位截图或文字放进来，马上生成一页好简历</h2>
+            <p class="muted">
+              我们会按你找工作的真实节奏一步步来：<strong>先帮你把对口的简历做好、改满意</strong>；等你觉得想去面试这家公司了，再帮你查公司近况和网友面评；等你拿到面试机会了，再给你准备《第一次面试急救包》。
+            </p>
+          </div>
+          <button id="btnFillDemoJd" class="btn btn-outline" type="button">拿示例岗位试试看</button>
+        </div>
+
+        <div class="composer-grid">
+          <!-- Screenshot Dropzone -->
+          <div class="card dropzone-card">
+            <div class="card-title-row">
+              <h3>发张招聘截图就行</h3>
+              <span class="tag">支持 Ctrl+V 直接粘贴</span>
+            </div>
+            <div id="jdDropzone" class="dropzone" tabindex="0">
+              <input id="jdImageInput" type="file" accept="image/*" class="hidden">
+              <div id="dropzoneEmpty" class="dropzone-empty">
+                <div class="drop-icon">🖼️</div>
+                <p><strong>点这里选图片、把截图拖进来，或者截完图直接按 Ctrl + V 粘贴</strong></p>
+                <p class="muted-sm">不管是 BOSS直聘、公司官网还是小红书上的招聘截图都能放进来</p>
+              </div>
+              <div id="dropzonePreview" class="dropzone-preview hidden">
+                <img id="jdPreviewImg" alt="招聘截图预览">
+                <div class="preview-actions">
+                  <button id="btnRunOcr" class="btn btn-outline btn-sm" type="button">重新读取图中文字</button>
+                  <button id="btnClearImage" class="btn btn-ghost btn-sm" type="button">换一张图</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- JD Text & Meta -->
+          <div class="card jd-form-card">
+            <div class="card-title-row">
+              <h3>或者直接粘贴岗位要求文字</h3>
+              <span id="ocrMethodBadge" class="tag status-ok hidden">截图文字已提取</span>
+            </div>
+            <div class="meta-row">
+              <div class="form-group">
+                <label for="inputCompany">公司名字（不填也会自动帮你认）</label>
+                <input id="inputCompany" type="text" class="text-input" placeholder="例如：追觅科技 / 拓竹 / 荣耀">
+              </div>
+              <div class="form-group">
+                <label for="inputRole">岗位名字（不填也会自动帮你认）</label>
+                <input id="inputRole" type="text" class="text-input" placeholder="例如：产品营销 / 活动运营 / 供应链计划">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="inputJdText">岗位职责和要求</label>
+              <textarea id="inputJdText" class="textarea-input" rows="11" placeholder="直接把招聘软件里的岗位介绍复制粘贴到这里，或者在左边传张截图自动填进来…"></textarea>
+            </div>
+            <div class="composer-submit-row">
+              <span class="muted-sm">会从你的经历里挑最匹配的内容，自动排成干净好看的一页 A4 纸</span>
+              <button id="btnSubmitStage0" class="btn btn-primary btn-lg" type="button">帮我生成这份简历 →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: 3-Step Job Progression Workspace -->
+      <section id="viewWorkspace" class="workspace-view hidden">
+        <!-- Header & 3-Step Journey Bar -->
+        <header class="workspace-header">
+          <div class="ws-title-block">
+            <div class="ws-title-line">
+              <h2 id="wsTitle">公司 · 岗位</h2>
+              <span id="wsVersionBadge" class="tag">第 1 版</span>
+            </div>
+            <p id="wsMetaLine" class="muted-sm"></p>
+          </div>
+
+          <nav class="stage-stepper" aria-label="求职三步走">
+            <button id="stepBtn0" class="step-tab active" data-tab="0" type="button">
+              <span class="step-num">1</span>
+              <div class="step-label">
+                <strong>生成与修改简历</strong>
+                <small id="stepSub0">已生成一页 A4 简历</small>
+              </div>
+            </button>
+            <div class="step-arrow">→</div>
+            <button id="stepBtn1" class="step-tab" data-tab="1" type="button">
+              <span class="step-num">2</span>
+              <div class="step-label">
+                <strong>了解公司与面试评价</strong>
+                <small id="stepSub1">等你想去面试时再点开</small>
+              </div>
+            </button>
+            <div class="step-arrow">→</div>
+            <button id="stepBtn2" class="step-tab" data-tab="2" type="button">
+              <span class="step-num">3</span>
+              <div class="step-label">
+                <strong>第一次面试急救包</strong>
+                <small id="stepSub2">拿到面试机会后再点开</small>
+              </div>
+            </button>
+          </nav>
+        </header>
+
+        <!-- STEP 1 PANEL: Resume Preview + Easy Revision -->
+        <div id="tabPanel0" class="tab-panel">
+          <div class="stage0-split">
+            <!-- Left Column: Friendly Layout Status + Easy Revision -->
+            <div class="stage0-left">
+              <!-- Plain-Language Layout Check Card -->
+              <div class="card qa-card">
+                <div class="card-title-row">
+                  <h3>简历版面检查</h3>
+                  <span id="qaPassBadge" class="status-pill status-ok">✅ 版面很漂亮，可以直接投</span>
+                </div>
+                <p id="qaHumanSummary" class="muted-sm" style="margin:0;">
+                  刚好一页 A4 纸 · 每行长短匀称没有难看的半截短尾巴 · 黑白干净、HR 打开绝不乱码
+                </p>
+                <div id="qaErrorList" class="qa-errors hidden"></div>
+              </div>
+
+              <!-- Secondary Revision Card -->
+              <div class="card revision-card">
+                <div class="card-title-row">
+                  <h3>觉得哪里不够满意？随时改一版</h3>
+                </div>
+
+                <div class="form-group">
+                  <label for="revInstruction">直接用大白话说你想怎么调（只会用你真实有过的经历，不会乱编）</label>
+                  <div class="quick-chips">
+                    <button class="chip" data-prompt="突出数据成果，把有具体提升数字的经历放到前面" type="button">突出数据成果</button>
+                    <button class="chip" data-prompt="突出跨部门沟通推进和流程沉淀的经历" type="button">突出跨部门配合</button>
+                    <button class="chip" data-prompt="意向城市改成上海" type="button">改一下意向城市</button>
+                  </div>
+                  <textarea id="revInstruction" class="textarea-input" rows="3" placeholder="比如：把产销协同那段放到最前面；或者把意向地改成深圳；或者删掉最后一段实习…"></textarea>
+                  <div class="rev-btn-row">
+                    <button id="btnAiRevise" class="btn btn-primary" type="button">按我的想法改一版</button>
+                  </div>
+                </div>
+
+                <details id="mdEditorDetails" class="md-editor-details">
+                  <summary>我想自己动手改几个字</summary>
+                  <div class="md-editor-body">
+                    <textarea id="revMarkdownEditor" class="textarea-input" rows="13"></textarea>
+                    <div class="md-editor-footer">
+                      <span class="muted-sm">改完点右边保存，会自动帮你重新排成整齐的 PDF</span>
+                      <button id="btnSaveMdRevise" class="btn btn-outline" type="button">保存文字并重新生成 PDF</button>
+                    </div>
+                  </div>
+                </details>
+              </div>
+
+              <!-- Match Highlights & Version History -->
+              <div class="card mapping-card">
+                <div class="card-title-row">
+                  <h3>这份简历帮你突出了哪些匹配亮点</h3>
+                </div>
+                <div id="jdMappingList" class="mapping-list"></div>
+
+                <div class="version-history-box">
+                  <h4>修改记录</h4>
+                  <div id="versionHistoryList" class="version-list"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: A4 Resume Preview & Next Milestone Trigger -->
+            <div class="stage0-right">
+              <div class="preview-toolbar">
+                <span class="preview-label">简历实际打印/投递效果预览（单页 A4）</span>
+                <div class="toolbar-actions">
+                  <button id="btnViewRawJd" class="btn btn-ghost btn-sm" type="button">查看原岗位要求</button>
+                  <a id="linkDownloadPdf" class="btn btn-primary" href="#" download>⬇ 下载 PDF 简历（直接去投递）</a>
+                </div>
+              </div>
+
+              <div class="a4-sheet-frame">
+                <img id="a4PreviewImg" alt="A4 简历预览">
+              </div>
+
+              <!-- STAGE 1 GATE TRIGGER BANNER -->
+              <div class="gate-banner gate-stage1">
+                <div class="gate-text">
+                  <span class="gate-eyebrow">下一步 · 等你想推进面试时再开启</span>
+                  <h4>简历不用再改了，而且已经投出去 / 对面想找你聊面试了？</h4>
+                  <p>点右边按钮，帮你去网上查查<strong>这个岗位还有没有别的招聘要求</strong>、<strong>这家公司最近业务怎么样</strong>、以及<strong>有没有网友分享过面试评价</strong>。</p>
+                </div>
+                <button id="btnTriggerStage1From0" class="btn btn-accent btn-lg" type="button">
+                  想去面试这家 → 查查公司情况和面试评价
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 2 PANEL: Company Status + Other Job Posts + Interview Reviews -->
+        <div id="tabPanel1" class="tab-panel hidden">
+          <!-- Waiting State -->
+          <div id="stage1LockedBox" class="locked-stage-card">
+            <div class="locked-icon">🔎</div>
+            <h3>等你准备推进这家公司的面试时，点下面开始查资料</h3>
+            <p>为了不打扰你先把简历改好，刚生成简历时不会自动去网上乱搜一通。如果你已经投了简历、或者对面 HR 找你聊想要约面试了，点下面按钮马上帮你摸清底细。</p>
+            <button id="btnTriggerStage1Main" class="btn btn-accent btn-lg" type="button">
+              现在开始查：同岗其他招聘要求 + 公司业务 + 面试评价
+            </button>
+          </div>
+
+          <!-- Ready State -->
+          <div id="stage1ContentBox" class="intel-dashboard hidden">
+            <div class="panel-topbar">
+              <div id="intelChannelBadges" class="channel-badges"></div>
+              <div class="toolbar-actions">
+                <button id="btnRerunStage1" class="btn btn-outline btn-sm" type="button">重新查一遍</button>
+                <a id="linkDownloadIntelMd" class="btn btn-outline btn-sm" href="#" download>保存这份资料</a>
+              </div>
+            </div>
+
+            <div class="intel-grid">
+              <!-- Card 1: Variant JDs -->
+              <div class="card intel-card">
+                <div class="card-title-row">
+                  <h3>① 网上同岗位还有没有别的招聘要求？</h3>
+                  <span id="jdVariantCountBadge" class="tag">0 条相关招聘</span>
+                </div>
+                <p id="vjSummary" class="body-copy"></p>
+                <div class="sub-block">
+                  <h4>其他招聘帖里额外提到的看重点</h4>
+                  <ul id="vjExtraReqs" class="bullet-list"></ul>
+                </div>
+                <div id="vjPatchCallout" class="patch-callout">
+                  <div>
+                    <strong>💡 顺手补强简历：</strong>
+                    <p id="vjPatchText"></p>
+                  </div>
+                  <button id="btnApplyPatchToResume" class="btn btn-outline btn-sm" type="button">拿这句去微调简历</button>
+                </div>
+                <div class="sub-block">
+                  <h4>网上搜到的相关岗位链接</h4>
+                  <div id="vjSources" class="source-list"></div>
+                </div>
+              </div>
+
+              <!-- Card 2: Company Business Status -->
+              <div class="card intel-card">
+                <div class="card-title-row">
+                  <h3>② 这家公司最近业务怎么样？</h3>
+                </div>
+                <p id="cbSummary" class="body-copy"></p>
+                <div class="sub-block">
+                  <h4>主打产品与业务重点</h4>
+                  <div id="cbProducts" class="pill-wrap"></div>
+                </div>
+                <div class="highlight-quote" id="cbJudgment"></div>
+                <div class="sub-block">
+                  <h4>相关新闻与动态</h4>
+                  <div id="cbSources" class="source-list"></div>
+                </div>
+              </div>
+
+              <!-- Card 3: Interview Reviews -->
+              <div class="card intel-card intel-card-wide">
+                <div class="card-title-row">
+                  <h3>③ 网友面试评价 & 最可能问你的问题</h3>
+                  <span id="irStatusBadge" class="status-pill">查询结果</span>
+                </div>
+                <div id="irCredibilityBanner" class="credibility-banner"></div>
+                <div class="ir-two-col">
+                  <div>
+                    <div class="sub-block">
+                      <h4>一般面几轮？</h4>
+                      <p id="irRounds" class="body-copy"></p>
+                    </div>
+                    <div class="sub-block">
+                      <h4>面试官最看重什么？</h4>
+                      <p id="irStyle" class="body-copy"></p>
+                    </div>
+                    <div class="sub-block">
+                      <h4>避坑小提醒</h4>
+                      <ul id="irPitfalls" class="bullet-list"></ul>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="sub-block">
+                      <h4>最可能被问到的几个问题</h4>
+                      <ol id="irQuestions" class="numbered-list"></ol>
+                    </div>
+                    <div class="sub-block">
+                      <h4>网友讨论与参考链接</h4>
+                      <div id="irSources" class="source-list"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STAGE 2 GATE TRIGGER BANNER -->
+            <div class="gate-banner gate-stage2">
+              <div class="gate-text">
+                <span class="gate-eyebrow">最后一步 · 拿到面试机会时开启</span>
+                <h4>好消息！已经收到面试意向、约好第一次面试了？</h4>
+                <p>点右边按钮，按你<strong>刚刚投出去的这份简历</strong>和<strong>这家公司的情况</strong>，给你生成一份拿起来就能背的《第一次面试急救包》。</p>
+              </div>
+              <button id="btnTriggerStage2From1" class="btn btn-primary btn-lg" type="button">
+                拿到面试机会了 → 生成「第一次面试急救包」
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 3 PANEL: First Interview Emergency Kit -->
+        <div id="tabPanel2" class="tab-panel hidden">
+          <!-- Waiting State -->
+          <div id="stage2LockedBox" class="locked-stage-card">
+            <div class="locked-icon">🧰</div>
+            <h3>拿到面试机会后，点这里领你的《第一次面试急救包》</h3>
+            <p>里面包含：能直接照着念的 1 分钟自我介绍、HR 和主管常问问题怎么答、你这份简历哪里最容易被追问细节（帮你提前对好口径不露馅）、考前 10 分钟准备清单，以及最后反问面试官的好问题。</p>
+            <button id="btnTriggerStage2Main" class="btn btn-primary btn-lg" type="button">
+              已收到面试意向 → 马上生成「第一次面试急救包」
+            </button>
+          </div>
+
+          <!-- Ready State -->
+          <div id="stage2ContentBox" class="kit-dashboard hidden">
+            <div class="panel-topbar">
+              <div>
+                <span class="status-pill status-ok">✅ 你的专属《第一次面试急救包》已准备好</span>
+                <span id="kitGeneratedAt" class="muted-sm"></span>
+              </div>
+              <div class="toolbar-actions">
+                <button id="btnCopyKitMd" class="btn btn-outline btn-sm" type="button">复制全部内容</button>
+                <button id="btnRerunStage2" class="btn btn-outline btn-sm" type="button">重新生成</button>
+                <a id="linkDownloadKitMd" class="btn btn-primary btn-sm" href="#" download>⬇ 下载面试急救包文档</a>
+              </div>
+            </div>
+
+            <!-- Section 1: 60s Pitch & Motivation -->
+            <div class="card kit-card">
+              <h3>一、开场 1 分钟自我介绍 & 必问动机怎么答</h3>
+              <div class="pitch-box">
+                <div class="pitch-header">
+                  <strong>🎙️ 1 分钟自我介绍（自然口语版，照着多顺两遍就能说）</strong>
+                  <button id="btnCopyPitch" class="btn btn-ghost btn-sm" type="button">复制这段话</button>
+                </div>
+                <blockquote id="kitPitch60s"></blockquote>
+              </div>
+              <div class="kit-three-col">
+                <div class="mini-script-card">
+                  <h4>被问“为什么想来我们公司？”</h4>
+                  <p id="kitWhyCompany"></p>
+                </div>
+                <div class="mini-script-card">
+                  <h4>被问“为什么现在看新机会？”</h4>
+                  <p id="kitWhyNow"></p>
+                </div>
+                <div class="mini-script-card">
+                  <h4>被问“你期望薪资多少？”</h4>
+                  <p id="kitSalaryScript"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section 2: Round-by-Round Q&A -->
+            <div class="card kit-card">
+              <h3>二、HR 和业务主管最可能问你的问题（附回答思路）</h3>
+              <div id="kitRoundsContainer" class="rounds-container"></div>
+            </div>
+
+            <!-- Section 3: Resume Deep-Dive Anti-Tripwire Guide -->
+            <div class="card kit-card">
+              <h3>三、你这份简历容易被追问的细节（提前对好口径，别说漏嘴）</h3>
+              <div id="kitRedlineBanner" class="redline-banner"></div>
+              <div id="kitDefenseList" class="defense-grid"></div>
+            </div>
+
+            <!-- Section 4 & 5: Checklist & Reverse Questions -->
+            <div class="kit-two-col">
+              <div class="card kit-card">
+                <h3>四、面试前花 10 分钟看一眼的准备清单</h3>
+                <p class="muted-sm">做完一项可以打个勾，会自动帮你记住</p>
+                <div id="kitChecklist" class="checklist-box"></div>
+              </div>
+              <div class="card kit-card">
+                <h3>五、面试最后“你有什么想问我的？”怎么问</h3>
+                <div class="sub-block">
+                  <h4>如果对面是 HR，可以问：</h4>
+                  <ul id="kitAskHr" class="bullet-list"></ul>
+                </div>
+                <div class="sub-block">
+                  <h4>如果对面是业务主管，可以问（显得你很懂行）：</h4>
+                  <ul id="kitAskHm" class="bullet-list"></ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL 1: Upload Past Resumes (Zero technical jargon!) -->
+  <div id="modalOnboard" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>上传我以前写过的旧简历</h3>
+        <button class="modal-close" data-close="modalOnboard" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted-sm">把你以前用过的 1 份或多份旧简历（PDF 或文本都可以）传上来。小助手会自动记住你的全部真实经历和你习惯的排版样式；如果同一段经历在不同旧简历里数字有更新，会自动以你最新那份为准。</p>
+        <div class="form-group">
+          <label for="onboardFilesInput">选择旧简历文件（可以一次多选几个文件）</label>
+          <input id="onboardFilesInput" type="file" multiple accept=".pdf,.md,.txt" class="text-input">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close="modalOnboard" type="button">取消</button>
+        <button id="btnRunOnboard" class="btn btn-primary" type="button">上传并保存为我的简历底稿</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Raw JD Viewer -->
+  <div id="modalRawJd" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>这个岗位的招聘要求原文</h3>
+        <button class="modal-close" data-close="modalRawJd" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <pre id="rawJdPre" class="raw-jd-pre"></pre>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="modalRawJd" type="button">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
